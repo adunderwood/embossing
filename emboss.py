@@ -1,11 +1,25 @@
 #!/usr/bin/env python3
-import argparse, pathlib, subprocess, json, tempfile, re, math
+import argparse, pathlib, subprocess, json, tempfile, re, math, shutil, sys
 
 def mm(s):
  m=re.fullmatch(r'([+-]?(?:\d+(?:\.\d*)?|\.\d+))(mm|cm|in)?',str(s))
  if not m: raise argparse.ArgumentTypeError('Expected length, e.g. 25.4mm or 1in')
  return float(m[1])*{None:1,'mm':1,'cm':10,'in':25.4}[m[2]]
 presets={'test':(60,40),'business-card':(88.9,50.8),'4x6':(101.6,152.4),'5x7':(127,177.8),'a2':(107.95,139.7)}
+
+
+def find_openscad(path=None):
+    executable = shutil.which("openscad", path=path)
+    if executable or sys.platform != "darwin":
+        return executable
+    applications = (pathlib.Path("/Applications"), pathlib.Path.home() / "Applications")
+    for bundle_pattern in ("OpenSCAD.app", "OpenSCAD-*.app"):
+        for directory in applications:
+            for bundle in sorted(directory.glob(bundle_pattern), reverse=True):
+                executable = shutil.which(str(bundle / "Contents/MacOS/OpenSCAD"))
+                if executable:
+                    return executable
+    return None
 
 
 def build_parser():
@@ -43,10 +57,13 @@ def main():
     aw,ah=w-l-r,h-t-b
     if not a.svg.is_file(): p.error('SVG not found')
     if min(w,h,aw,ah,a.base,a.depth)<=0 or min(*m,a.clearance,a.vertical_gap,a.bevel)<0 or a.border<=a.clearance or a.bevel>=a.depth: p.error('Invalid dimensions or border must exceed clearance')
+    openscad = find_openscad()
+    if openscad is None:
+        p.error("OpenSCAD was not found. See README.md for installation.")
     source=f'import({json.dumps(str(a.svg.resolve()))},center=true);'
     with tempfile.TemporaryDirectory() as tmp:
      sc=pathlib.Path(tmp)/'bounds.scad'; dx=pathlib.Path(tmp)/'bounds.dxf'; sc.write_text(source)
-     subprocess.run(['openscad','-o',str(dx),str(sc)],check=True,capture_output=True)
+     subprocess.run([openscad,'-o',str(dx),str(sc)],check=True,capture_output=True)
      lines=dx.read_text().splitlines(); start=next(i for i,v in enumerate(lines) if v.strip()=='ENTITIES')+1
      xs=[]; ys=[]
      for i in range(start,len(lines)-1,2):
@@ -90,7 +107,7 @@ def main():
      """
     a.out.mkdir(parents=True,exist_ok=True)
     for side in ('male','female'):
-     scad=a.out/(side+'.scad'); stl=a.out/(side+'.stl'); scad.write_text(common+({'male':'nested_male','female':'tray_female'}[side] if not a.no_tray else side)+'();\n'); result=subprocess.run(['openscad','-o',str(stl),str(scad)],capture_output=True,text=True,check=True)
+     scad=a.out/(side+'.scad'); stl=a.out/(side+'.stl'); scad.write_text(common+({'male':'nested_male','female':'tray_female'}[side] if not a.no_tray else side)+'();\n'); result=subprocess.run([openscad,'-o',str(stl),str(scad)],capture_output=True,text=True,check=True)
      if 'ERROR:' in result.stderr: stl.unlink(missing_ok=True); raise SystemExit(result.stderr)
     print(f'Paper {w:g} x {h:g} mm; plate {pw:g} x {ph:g} mm; artwork {sw*sx:.3f} x {sh*sy:.3f} mm; minimum geometric closed thickness {max(fb+(a.wall_height if not a.no_tray else 0),fb+mb+max(0,a.depth-rd)):g} mm (without paper).')
 

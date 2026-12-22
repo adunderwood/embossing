@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Embossing folder generator</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <main class="shell">
+    <h1>Embossing folder generator</h1>
+    <div class="workspace">
+      <form id="settings">
+        <section class="panel">
+          <h2>Artwork</h2>
+          <div class="drop" id="drop">
+            <label for="upload" id="file-label">Choose an SVG</label>
+            <input id="upload" class="visually-hidden" type="file" accept=".svg,image/svg+xml">
+            <span id="file-name">or drop it here</span>
+          </div>
+          <button class="text-button" type="button" id="sample">Try the Ice9 business card</button>
+          <p class="hint">Use filled vector shapes. Convert text and strokes to outlines before exporting your SVG.</p>
+        </section>
+        <section class="panel">
+          <h2>Paper and placement</h2>
+          <div class="fields">
+            <label>Paper size<select name="size" id="paper-size"></select></label>
+            <label>Orientation<select name="orientation"><option value="">Preset orientation</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label>
+          </div>
+          <div class="fields" id="custom-size" hidden>
+            <label>Width (mm)<input type="number" name="width" min="0.01" max="1000" step="any" value="88.9" disabled required></label>
+            <label>Height (mm)<input type="number" name="height" min="0.01" max="1000" step="any" value="50.8" disabled required></label>
+          </div>
+          <div class="fields spacing">
+            <label>Artwork fit<select name="fit"><option value="contain">Fit inside margins</option><option value="actual">Keep SVG size</option><option value="stretch">Fill margins</option></select></label>
+            <label>Artwork alignment<select name="align" id="align"></select></label>
+          </div>
+          <fieldset>
+            <legend>Margins (mm)</legend>
+            <div class="fields margins">
+              <label>Top<input type="number" name="top" value="0" min="0" max="1000" step="any" required></label>
+              <label>Right<input type="number" name="right" value="0" min="0" max="1000" step="any" required></label>
+              <label>Bottom<input type="number" name="bottom" value="0" min="0" max="1000" step="any" required></label>
+              <label>Left<input type="number" name="left" value="0" min="0" max="1000" step="any" required></label>
+            </div>
+          </fieldset>
+        </section>
+        <section class="panel">
+          <h2>Plate construction</h2>
+          <label class="toggle"><input type="checkbox" name="tray" checked><span><strong>Include an alignment tray</strong><span>Guide the paper and nest the raised plate inside the rim.</span></span></label>
+          <details>
+            <summary>Plate dimensions and clearances</summary>
+            <div id="plate-fields" class="fields spacing"></div>
+            <fieldset id="tray-fields">
+              <legend>Tray settings</legend>
+              <div class="fields"></div>
+            </fieldset>
+          </details>
+        </section>
+      </form>
+      <aside class="panel preview">
+        <div class="preview-header">
+          <h2>Layout preview</h2>
+          <span id="paper-dimensions"></span>
+        </div>
+        <div class="drawing"><canvas id="preview" role="img" aria-label="Top view of the paper, artwork and plate"></canvas></div>
+        <div class="legend"><span><i class="plate-key"></i> Plate footprint</span><span><i class="paper-key"></i> Paper</span><span><i class="margin-key"></i> Artwork area</span></div>
+        <p class="hint">Top view. SVG rendering and dimensions are approximate here. OpenSCAD measures the export geometry.</p>
+        <dl class="metrics">
+          <div><dt>Artwork size</dt><dd id="art-dimensions">—</dd></div>
+          <div><dt>Folder footprint</dt><dd id="folder-dimensions">—</dd></div>
+          <div><dt>Closed thickness, empty</dt><dd id="empty-thickness">—</dd></div>
+          <div><dt>Closed thickness, with paper</dt><dd id="loaded-thickness">—</dd></div>
+        </dl>
+        <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+        <button form="settings" type="submit" class="export" id="export" disabled>Export STL pair</button>
+        <p class="hint export-hint">ZIP includes both STL files, editable OpenSCAD files and a dimensions summary.</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
